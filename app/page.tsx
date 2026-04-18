@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 
-type Task = { title: string; done: boolean };
+type Task = { id: number; title: string; done: boolean };
 
 export default function HomePage() {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -10,23 +10,22 @@ export default function HomePage() {
   useEffect(() => {
     fetch("/api/tasks")
       .then((r) => r.json())
-      .then((titles: string[]) =>
-        setTasks(titles.map((title) => ({ title, done: false })))
-      );
+      .then(setTasks);
   }, []);
 
   async function addTask() {
     if (!text.trim()) return;
-    await fetch("/api/tasks", {
+    const res = await fetch("/api/tasks", {
       method: "POST",
       body: JSON.stringify({ title: text }),
     });
-    setTasks([...tasks, { title: text, done: false }]);
+    const task = await res.json();
+    setTasks([...tasks, task]);
     setText("");
   }
 
-  function toggle(i: number) {
-    setTasks(tasks.map((t, idx) => (idx === i ? { ...t, done: !t.done } : t)));
+  function toggle(id: number) {
+    setTasks(tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
   }
 
   return (
@@ -53,15 +52,15 @@ export default function HomePage() {
         </div>
 
         <ul className="space-y-2">
-          {tasks.map((t, i) => (
+          {tasks.map((t) => (
             <li
-              key={i}
+              key={t.id}
               className="flex items-center gap-3 rounded-md border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900"
             >
               <input
                 type="checkbox"
                 checked={t.done}
-                onChange={() => toggle(i)}
+                onChange={() => toggle(t.id)}
                 className="h-5 w-5 cursor-pointer accent-sky-500"
               />
               <span
